@@ -1,0 +1,76 @@
+flowchart TD
+%% --- Pha 1: Khởi động ---
+subgraph INIT[Khởi động]
+    A0([Bắt đầu dự án])
+    A1[/1.1 Thu thập lead và yêu cầu CĐT @ Kinh doanh/Sales/]
+    A2[1.2 Soạn Project Charter sơ bộ @ Quản lý dự án/Ban điều hành]
+    A3[1.3 Danh sách stakeholder và kế hoạch truyền thông ban đầu @ Quản lý dự án]
+    A4[1.4 Rà soát rủi ro cấp cao và tính khả thi @ Quản lý dự án]
+    A0 --> A1 --> A2 --> A3 --> A4
+    A4 --> D1{1.5 Go / No-Go?}
+end
+
+    D1 -- "Không" --> Z([KẾT THÚC])
+
+%% --- Pha 2: Lập kế hoạch ---
+subgraph PLAN[Lập kế hoạch]
+    B1[2.1 Phân rã phạm vi - WBS @ Kỹ thuật/Quản lý dự án]
+    B2[2.2 Lập tiến độ và mốc nghiệm thu @ Quản lý dự án]
+    B3[2.3 Lập kế hoạch chi phí và bảng khối lượng @ Kỹ thuật/QS, Kế toán]
+    B4[2.4 Kế hoạch chất lượng và HSE @ QA/QC, HSE]
+    B5[2.5 Kế hoạch nguồn lực, mua sắm, thầu phụ @ Mua sắm, Kỹ thuật]
+    B6[2.6 Kế hoạch truyền thông và stakeholder @ Quản lý dự án]
+    B7[2.7 Kế hoạch rủi ro và quy trình thay đổi @ Quản lý dự án]
+    B8[2.8 Baseline tổng: Scope/Schedule/Cost @ Quản lý dự án/Ban điều hành]
+    B1 --> B2 --> B3 --> B4 --> B5 --> B6 --> B7 --> B8
+end
+
+    D1 -- "Go" --> PLAN
+    PLAN --> C0([2.9 Kick-off phê duyệt kế hoạch @ Ban điều hành])
+
+%% --- Pha 3: Thực hiện ---
+subgraph EXEC[Thực hiện]
+    C1[3.1 Họp Kick-off và phân công RACI @ Quản lý dự án]
+    C2[3.2 Khảo sát chi tiết, thu thập bản vẽ, shopdrawing @ Kỹ thuật]
+    C3[3.3 Lập bảng khối lượng chi tiết và đề xuất thầu phụ / NCC @ Kỹ thuật/QS, Mua sắm]
+    C4[3.4 Yêu cầu báo giá và duyệt nội bộ LB @ Kỹ thuật, Ban điều hành]
+    C5{3.5 KH duyệt báo giá?}
+    C6[3.6 Lập hợp đồng KH @ Pháp chế/Kinh doanh]
+    C7[3.7 Lập hợp đồng thầu phụ / mua sắm vật tư @ Mua sắm, Kỹ thuật]
+    C8[3.8 Họp / Lập biên bản tình hình công việc @ Quản lý dự án/Thi công]
+    C1 --> C2 --> C3 --> C4 --> C5
+    C5 -- "Không" --> C4
+    C5 -- "Có" --> C6 --> C7 --> C8
+end
+
+    C0 --> C1
+
+%% --- Pha 4: Giám sát & Kiểm soát ---
+subgraph MON[Giám sát và Kiểm soát]
+    D2[4.1 Theo dõi tiến độ và chi phí - EVM @ Quản lý dự án, Kế toán]
+    D3{4.2 Quản lý chất lượng và nghiệm thu từng hạng mục @ QA/QC}
+    D4[4.3 Xử lý rủi ro / issue log @ Quản lý dự án]
+    D5{4.4 Yêu cầu thay đổi?}
+    D6[4.5 Quy trình thay đổi - LB + KH @ Quản lý dự án, Ban điều hành]
+    D7[4.6 Báo cáo tiến độ / cập nhật stakeholder @ Quản lý dự án]
+    D2 --> D3 --> D4 --> D5
+    D5 -- "Có" --> D6 --> PLAN
+    D5 -- "Không" --> D7
+    D3 -- "Không đạt" --> C8
+end
+
+    C8 --> MON
+    D7 --> E1{4.7 Nghiệm thu tổng thể đạt?}
+
+%% --- Pha 5: Kết thúc ---
+subgraph CLOSE[Kết thúc]
+    E2[5.1 Thanh toán KH và thầu phụ @ Kế toán/Tài chính]
+    E3[5.2 Đánh giá / ghi nhận ý kiến KH @ Kinh doanh, Quản lý dự án]
+    E4[5.3 Lessons Learned nội bộ @ Quản lý dự án/HR]
+    E5[5.4 Hoàn thiện và lưu trữ hồ sơ dự án @ Quản lý dự án]
+    E6[5.5 Kế hoạch bảo hành / chăm sóc KH @ Kinh doanh, Kỹ thuật]
+    E2 --> E3 --> E4 --> E5 --> E6 --> Z
+end
+
+    E1 -- "Chưa" --> C8
+    E1 -- "Đạt" --> E2

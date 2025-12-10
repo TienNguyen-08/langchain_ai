@@ -1,0 +1,104 @@
+flowchart TD
+    %% --- Bắt đầu từ node C8 của sơ đồ chính ---
+    START([Bắt đầu thi công])
+    
+    %% --- Chuẩn bị thi công ---
+    subgraph PREP[Chuẩn bị thi công]
+        P1[Kiểm tra mặt bằng và điều kiện thi công]
+        P2[Đặt hàng và nhận vật tư chính]
+        P3[Phân công nhân lực và thiết bị]
+        P4[Họp an toàn lao động và HSE]
+        P5{Điều kiện thi công đủ?}
+        P1 --> P2 --> P3 --> P4 --> P5
+    end
+    
+    START --> PREP
+    P5 -- "Chưa" --> P1
+    P5 -- "Đủ" --> TC1
+    
+    %% --- Thi công phần thô ---
+    subgraph THO[Thi công phần thô]
+        TC1[Thi công móng và nền]
+        TC2[Thi công khung kết cấu]
+        TC3[Thi công tường và vách]
+        TC4[Kiểm tra chất lượng phần thô]
+        TC1 --> TC2 --> TC3 --> TC4
+    end
+    
+    TC4 --> QA1{QA/QC phần thô đạt?}
+    QA1 -- "Không đạt" --> TC1
+    QA1 -- "Đạt" --> MEP1
+    
+    %% --- Thi công MEP ---
+    subgraph MEP[Thi công MEP]
+        MEP1[Lắp đặt hệ thống điện]
+        MEP2[Lắp đặt hệ thống nước]
+        MEP3[Lắp đặt hệ thống điều hòa]
+        MEP4[Kiểm tra và thử nghiệm MEP]
+        MEP1 --> MEP2 --> MEP3 --> MEP4
+    end
+    
+    MEP4 --> QA2{QA/QC MEP đạt?}
+    QA2 -- "Không đạt" --> MEP1
+    QA2 -- "Đạt" --> HT1
+    
+    %% --- Hoàn thiện ---
+    subgraph HOANTHIEN[Hoàn thiện]
+        HT1[Thi công sơn và bả matit]
+        HT2[Lát gạch và ốp tường]
+        HT3[Lắp đặt cửa và phụ kiện]
+        HT4[Lắp đặt nội thất cơ bản]
+        HT5[Kiểm tra hoàn thiện]
+        HT1 --> HT2 --> HT3 --> HT4 --> HT5
+    end
+    
+    HT5 --> QA3{QA/QC hoàn thiện đạt?}
+    QA3 -- "Không đạt" --> HT1
+    QA3 -- "Đạt" --> NT1
+    
+    %% --- Nghiệm thu và bàn giao ---
+    subgraph NGHIEMTHU[Nghiệm thu]
+        NT1[Nghiệm thu từng hạng mục]
+        NT2[Lập biên bản nghiệm thu]
+        NT3[Khắc phục lỗi nếu có]
+        NT4{Nghiệm thu tổng thể đạt?}
+        NT1 --> NT2 --> NT3 --> NT4
+    end
+    
+    NT4 -- "Chưa đạt" --> NT3
+    NT4 -- "Đạt" --> MEET
+    
+    %% --- Họp và báo cáo ---
+    MEET[Họp / Lập biên bản tình hình công việc]
+    MEET --> REPORT[Báo cáo tiến độ và chi phí]
+    REPORT --> END([Kết thúc giai đoạn thi công])
+    
+    %% --- Quản lý song song ---
+    subgraph QL[Quản lý song song]
+        QL1[Quản lý an toàn HSE - kiểm tra định kỳ]
+        QL2[Quản lý vật tư - theo dõi tồn kho]
+        QL3[Quản lý tiến độ - cập nhật hàng ngày]
+        QL4[Xử lý sự cố và rủi ro phát sinh]
+    end
+    
+    PREP -.-> QL1
+    THO -.-> QL1
+    MEP -.-> QL1
+    HOANTHIEN -.-> QL1
+    
+    PREP -.-> QL2
+    THO -.-> QL2
+    MEP -.-> QL2
+    HOANTHIEN -.-> QL2
+    
+    PREP -.-> QL3
+    THO -.-> QL3
+    MEP -.-> QL3
+    HOANTHIEN -.-> QL3
+    
+    QL1 -.-> QL4
+    QL2 -.-> QL4
+    QL3 -.-> QL4
+    
+    QL4 -.-> MEET
+

@@ -1,0 +1,8 @@
+{
+  "dependencies": ["."],
+  "graphs": {
+    "chatbot": "src.langchain_chatbot.graph:graph"
+  },
+  "env": ".env"
+}
+
