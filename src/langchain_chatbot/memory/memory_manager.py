@@ -196,3 +196,5 @@ class MemoryManager:
         """Clear short-term memory."""
         self.short_term.clear()
 
+
+

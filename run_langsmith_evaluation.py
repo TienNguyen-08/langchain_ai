@@ -11,14 +11,15 @@ from typing import Dict, Any
 
 try:
     from langsmith import Client
-    from langsmith.evaluation import evaluate
+    from langsmith.evaluation import aevaluate
     from langsmith.schemas import Example, Run
 except ImportError:
     print("❌ langsmith package not found. Installing...")
     print("Please install langsmith: pip install langsmith")
     sys.exit(1)
 
-from langchain_chatbot.graph import create_graph
+import argparse
+from langchain_chatbot.graph_multi_agent import create_multi_agent_rag_graph
 
 
 async def chatbot_predict(example: Example) -> Dict[str, Any]:
@@ -31,27 +32,39 @@ async def chatbot_predict(example: Example) -> Dict[str, Any]:
         Prediction result
     """
     try:
-        # Create graph
-        graph = create_graph()
+        # Create multi-agent RAG graph
+        graph = create_multi_agent_rag_graph()
         
         # Get input from example
         inputs = example.inputs
         messages = inputs.get("messages", [])
         
-        # Prepare state
+        # Prepare state for multi-agent RAG graph
+        from langchain_core.messages import HumanMessage
+        # Normalize messages
+        normalized_messages = []
+        for msg in messages:
+            if isinstance(msg, dict):
+                content = msg.get("text") or msg.get("content", "")
+                normalized_messages.append(HumanMessage(content=content))
+            else:
+                normalized_messages.append(msg)
+        
         initial_state = {
-            "messages": messages,
+            "messages": normalized_messages,
+            "query": normalized_messages[-1].content if normalized_messages else "",
             **{k: v for k, v in inputs.items() if k != "messages"}
         }
         
         # Run graph
         result = await graph.ainvoke(initial_state)
         
-        # Return result
+        # Return result (multi-agent RAG format)
         return {
             "answer": result.get("answer", ""),
-            "processing_status": result.get("processing_status", ""),
-            "retrieved_documents": result.get("retrieved_documents", []),
+            "processing_status": result.get("processing_status", "completed"),
+            "retrieved_documents": result.get("aggregated_results", []),
+            "sources": result.get("sources", []),
             "metadata": result.get("metadata", {}),
         }
         
@@ -99,10 +112,16 @@ def check_answer_quality(run: Run, example: Example) -> Dict[str, Any]:
         results["url_processing_completed"] = metadata.get("url_processing_completed", False)
     
     # Check if retrieved documents exist (for retrieval queries)
-    if "retrieved_documents" in expected:
-        retrieved = outputs.get("retrieved_documents", [])
+    # Support both regular graph and multi-agent RAG formats
+    retrieved = outputs.get("retrieved_documents", []) or outputs.get("aggregated_results", [])
+    if "retrieved_documents" in expected or "aggregated_results" in expected:
         results["has_retrieved_documents"] = len(retrieved) > 0
         results["retrieved_count"] = len(retrieved)
+    
+    # Check sources
+    sources = outputs.get("sources", [])
+    results["has_sources"] = len(sources) > 0
+    results["sources_count"] = len(sources)
     
     # Overall score (simple heuristic)
     score = 0.0
@@ -120,16 +139,50 @@ def check_answer_quality(run: Run, example: Example) -> Dict[str, Any]:
 
 async def main():
     """Main function to run evaluation."""
+    # Parse command line arguments
+    parser = argparse.ArgumentParser(
+        description="Run LangSmith evaluation on the chatbot"
+    )
+    parser.add_argument(
+        "--dataset-name",
+        type=str,
+        default=os.getenv("LANGSMITH_DATASET_NAME", "test_case"),
+        help="Name of the dataset to evaluate (default: 'test_case')"
+    )
+    parser.add_argument(
+        "--experiment-prefix",
+        type=str,
+        default="chatbot-eval",
+        help="Prefix for experiment name (default: 'chatbot-eval')"
+    )
+    parser.add_argument(
+        "--max-concurrency",
+        type=int,
+        default=1,
+        help="Maximum concurrent evaluations (default: 1)"
+    )
+    
+    args = parser.parse_args()
+    
     print("=" * 60)
     print("Running LangSmith Evaluation on Chatbot")
     print("=" * 60)
     
+    # Try to load from .env file if available
+    try:
+        from dotenv import load_dotenv
+        load_dotenv()
+    except ImportError:
+        pass  # dotenv not available, continue without it
+    
     # Check for API key
-    api_key = os.getenv("LANGCHAIN_API_KEY") or os.getenv("LANGSMITH_API_KEY")
+    api_key = os.getenv("LANGSMITH_API_KEY") or os.getenv("LANGCHAIN_API_KEY")
     if not api_key:
-        print("\n❌ Error: LANGCHAIN_API_KEY or LANGSMITH_API_KEY not set")
+        print("\n❌ Error: LANGSMITH_API_KEY or LANGCHAIN_API_KEY not set")
         print("\nPlease set your LangSmith API key:")
-        print("  export LANGCHAIN_API_KEY='your-api-key-here'")
+        print("  1. Export in shell: export LANGSMITH_API_KEY='your-key'")
+        print("  2. Create .env file: echo 'LANGSMITH_API_KEY=your-key' > .env")
+        print("  3. Get your API key from: https://smith.langchain.com/settings")
         sys.exit(1)
     
     # Initialize LangSmith client
@@ -141,7 +194,7 @@ async def main():
         sys.exit(1)
     
     # Get dataset name
-    dataset_name = "chatbot-test-dataset"
+    dataset_name = args.dataset_name
     
     # Find dataset
     try:
@@ -167,15 +220,14 @@ async def main():
     print("This may take a while...\n")
     
     try:
-        # Run evaluation
-        # Note: evaluate function handles async predict functions automatically
-        results = evaluate(
+        # Run evaluation using aevaluate for async functions
+        results = await aevaluate(
             chatbot_predict,
             data=dataset_name,
             evaluators=[check_answer_quality],
-            max_concurrency=1,  # Run sequentially to avoid rate limits
-            experiment_prefix="chatbot-eval",
-            description="Evaluation of chatbot performance across different scenarios"
+            max_concurrency=args.max_concurrency,
+            experiment_prefix=args.experiment_prefix,
+            description=f"Evaluation of chatbot performance using {dataset_name} dataset"
         )
         
         print("\n" + "=" * 60)
